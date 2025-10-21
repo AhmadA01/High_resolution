@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MVP Todo</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 720px; }
+    h1 { font-size: 1.5rem; margin-bottom: 1rem; }
+    form { display: flex; gap: .5rem; margin-bottom: 1rem; }
+    input[type=text] { flex: 1; padding: .5rem; }
+    button { padding: .5rem .75rem; }
+    ul { list-style: none; padding: 0; }
+    li { display: flex; align-items: center; gap: .5rem; padding: .25rem 0; }
+    li.done .text { text-decoration: line-through; opacity: .7; }
+    .spacer { flex: 1; }
+  </style>
+</head>
+<body>
+  <h1>Todo MVP</h1>
+  <form id="new-form">
+    <input id="new-text" type="text" placeholder="What needs to be done?" autocomplete="off" required>
+    <button type="submit">Add</button>
+  </form>
+  <ul id="list"></ul>
+
+  <script>
+  const listEl = document.getElementById('list');
+  const formEl = document.getElementById('new-form');
+  const inputEl = document.getElementById('new-text');
+
+  async function fetchTodos() {
+    const res = await fetch('/api/todos');
+    const todos = await res.json();
+    renderList(todos);
+  }
+
+  function renderList(todos) {
+    listEl.innerHTML = '';
+    for (const todo of todos) {
+      const li = document.createElement('li');
+      if (todo.done) li.classList.add('done');
+
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = todo.done;
+      checkbox.addEventListener('change', async () => {
+        await fetch(`/api/todos/${todo.id}/toggle`, { method: 'PATCH' });
+        fetchTodos();
+      });
+
+      const span = document.createElement('span');
+      span.className = 'text';
+      span.textContent = todo.text;
+
+      const spacer = document.createElement('div');
+      spacer.className = 'spacer';
+
+      const del = document.createElement('button');
+      del.textContent = 'Delete';
+      del.addEventListener('click', async () => {
+        await fetch(`/api/todos/${todo.id}`, { method: 'DELETE' });
+        fetchTodos();
+      });
+
+      li.appendChild(checkbox);
+      li.appendChild(span);
+      li.appendChild(spacer);
+      li.appendChild(del);
+      listEl.appendChild(li);
+    }
+  }
+
+  formEl.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = inputEl.value.trim();
+    if (!text) return;
+    await fetch('/api/todos', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+    inputEl.value = '';
+    fetchTodos();
+  });
+
+  fetchTodos();
+  </script>
+</body>
+</html>
